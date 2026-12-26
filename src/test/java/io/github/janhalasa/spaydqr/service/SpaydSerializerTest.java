@@ -147,4 +147,24 @@ public class SpaydSerializerTest {
                 .build();
         assertEquals("SPD*1.0*ACC:CZ5508000000001234567899", SpaydSerializer.serialize(payment));
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"-0.01", "10000000"})
+    void givenAmountOutOfRange_whenSerialize_thenException(String amount) {
+        Payment payment = Payment.builder()
+                .bankAccount(new BankAccount("CZ5508000000001234567899"))
+                .amount(new BigDecimal(amount))
+                .build();
+        assertThrows(IllegalArgumentException.class, () -> SpaydSerializer.serialize(payment));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0.00", "9999999.99"})
+    void givenAmountAtLimit_whenSerialize_thenAccepted(String amount) {
+        Payment payment = Payment.builder()
+                .bankAccount(new BankAccount("CZ5508000000001234567899"))
+                .amount(new BigDecimal(amount))
+                .build();
+        assertEquals("SPD*1.0*ACC:CZ5508000000001234567899*AM:" + amount, SpaydSerializer.serialize(payment));
+    }
 }

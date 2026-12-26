@@ -4,6 +4,7 @@ import io.github.janhalasa.spaydqr.model.BankAccount;
 import io.github.janhalasa.spaydqr.model.Payment;
 import org.apache.commons.lang3.StringUtils;
 
+import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.time.format.DateTimeFormatter;
@@ -14,6 +15,8 @@ import java.util.stream.Collectors;
 import java.util.zip.CRC32;
 
 public class SpaydSerializer {
+
+    private static final BigDecimal MAX_AMOUNT = new BigDecimal("9999999.99");
 
     private static String toISO88591(String value, boolean apply) {
         if (value == null) {
@@ -55,6 +58,9 @@ public class SpaydSerializer {
         }
 
         if (payment.getAmount() != null) {
+            if (payment.getAmount().signum() < 0 || payment.getAmount().compareTo(MAX_AMOUNT) > 0) {
+                throw new IllegalArgumentException("Amount must be between 0 and " + MAX_AMOUNT + ", got: " + payment.getAmount());
+            }
             fields.put("AM", payment.getAmount().setScale(2, RoundingMode.UNNECESSARY).toPlainString());
         }
         if (payment.getCurrencyCode() != null) {
