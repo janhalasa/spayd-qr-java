@@ -4,6 +4,7 @@ import io.github.janhalasa.spaydqr.model.BankAccount;
 import io.github.janhalasa.spaydqr.model.Payment;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.math.BigDecimal;
@@ -124,5 +125,26 @@ public class SpaydSerializerTest {
                 .variableSymbol("21")
                 .build();
         assertEquals("SPD*1.0*ACC:CZ5508000000001234567899*X-VS:21*CRC32:0B98224B", SpaydSerializer.serialize(payment, true, true));
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", " "})
+    void givenBlankIban_whenSerialize_thenException(String iban) {
+        Payment main = Payment.builder().bankAccount(new BankAccount(iban)).build();
+        Payment alternative = Payment.builder()
+                .bankAccount(new BankAccount("CZ5508000000001234567899"))
+                .alternativeBankAccounts(List.of(new BankAccount(iban)))
+                .build();
+        assertThrows(IllegalArgumentException.class, () -> SpaydSerializer.serialize(main));
+        assertThrows(IllegalArgumentException.class, () -> SpaydSerializer.serialize(alternative));
+    }
+
+    @Test
+    void givenFormattedIbanAndBlankBic_whenSerialize_thenPlainIban() {
+        Payment payment = Payment.builder()
+                .bankAccount(new BankAccount("CZ55 0800 0000 0012 3456 7899", ""))
+                .build();
+        assertEquals("SPD*1.0*ACC:CZ5508000000001234567899", SpaydSerializer.serialize(payment));
     }
 }

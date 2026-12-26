@@ -29,27 +29,22 @@ public class SpaydSerializer {
         return value.replace("%", "%25").replace("*", "%2A");
     }
 
-    private static void validate(Payment payment) {
-        if (payment.getBankAccount() == null) {
-            throw new IllegalArgumentException("Bank account (IBAN) is required");
-        }
-    }
-
     public static String serialize(Payment payment) {
         return serialize(payment, false, true);
     }
 
     private static String bankAccountValue(BankAccount bankAccount) {
-        String result = bankAccount.getIban();
-        if (bankAccount.getBic() != null) {
+        if (bankAccount == null || StringUtils.isBlank(bankAccount.getIban())) {
+            throw new IllegalArgumentException("Bank account (IBAN) is required");
+        }
+        String result = CzechIbanGenerator.unformatIban(bankAccount.getIban());
+        if (StringUtils.isNotBlank(bankAccount.getBic())) {
             result += "+" + bankAccount.getBic();
         }
         return result;
     }
 
     public static String serialize(Payment payment, boolean includeChecksum, boolean normalizeStrings) {
-        validate(payment);
-
         final Map<String, String> fields = new HashMap<>();
         fields.put("ACC", bankAccountValue(payment.getBankAccount()));
 
