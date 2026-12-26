@@ -35,6 +35,13 @@ class SpaydQrCodeGeneratorTest {
     }
 
     @Test
+    void givenCharactersOutsideIso88591_whenGenerateQrCodeFromString_thenOnlyTheirAccentsStripped() throws Exception {
+        String prefix = "SPD*1.0*ACC:CZ5508000000001234567899*MSG:";
+        byte[] qrCode = SpaydQrCodeGenerator.generateQrCodeFromString(prefix + "Příč", 256);
+        assertEquals(prefix + "Príc", decode(qrCode));
+    }
+
+    @Test
     void givenPayment_whenGenerateQrCode_thenValidQrCode() throws Exception {
         Payment payment = Payment.builder()
                 .bankAccount(new BankAccount("CZ5508000000001234567899", "GIBACZPX"))

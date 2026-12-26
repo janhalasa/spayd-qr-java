@@ -55,6 +55,8 @@ public class SpaydQrCodeGenerator {
     }
 
     /**
+     * @param spaydString the text to encode. Characters outside ISO-8859-1 lose their accents, or become '?' if they
+     *                    have no base letter in it.
      * @param size width and height of the image in pixels, including the border and title. The image is larger
      *             if the code does not fit.
      * @param includeBorderAndTitle true draws the border and the "QR platba" title according to
@@ -82,7 +84,7 @@ public class SpaydQrCodeGenerator {
         hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M);
         hints.put(EncodeHintType.CHARACTER_SET, "ISO-8859-1");
         hints.put(EncodeHintType.MARGIN, margin);
-        return new QRCodeWriter().encode(spaydString, BarcodeFormat.QR_CODE, size, size, hints);
+        return new QRCodeWriter().encode(SpaydSerializer.toIso88591(spaydString), BarcodeFormat.QR_CODE, size, size, hints);
     }
 
     private static BufferedImage toImage(BitMatrix pixels) {
