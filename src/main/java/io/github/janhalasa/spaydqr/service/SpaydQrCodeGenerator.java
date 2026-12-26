@@ -3,7 +3,6 @@ package io.github.janhalasa.spaydqr.service;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.EncodeHintType;
 import com.google.zxing.WriterException;
-import com.google.zxing.client.j2se.MatrixToImageWriter;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
@@ -69,7 +68,7 @@ public class SpaydQrCodeGenerator {
             ImageIO.write(drawBorderAndTitle(encode(spaydString, 0, 0), size), "PNG", pngOutputStream);
         } else {
             // The QR standard requires a white border of 4 modules
-            MatrixToImageWriter.writeToStream(encode(spaydString, size, 4), "PNG", pngOutputStream);
+            ImageIO.write(toImage(encode(spaydString, size, 4)), "PNG", pngOutputStream);
         }
         return pngOutputStream.toByteArray();
     }
@@ -80,6 +79,16 @@ public class SpaydQrCodeGenerator {
         hints.put(EncodeHintType.CHARACTER_SET, "ISO-8859-1");
         hints.put(EncodeHintType.MARGIN, margin);
         return new QRCodeWriter().encode(spaydString, BarcodeFormat.QR_CODE, size, size, hints);
+    }
+
+    private static BufferedImage toImage(BitMatrix pixels) {
+        BufferedImage image = new BufferedImage(pixels.getWidth(), pixels.getHeight(), BufferedImage.TYPE_BYTE_BINARY);
+        for (int y = 0; y < pixels.getHeight(); y++) {
+            for (int x = 0; x < pixels.getWidth(); x++) {
+                image.setRGB(x, y, (pixels.get(x, y) ? Color.BLACK : Color.WHITE).getRGB());
+            }
+        }
+        return image;
     }
 
     /** All dimensions are multiples of the module size, called "T" in the graphic manual. */
