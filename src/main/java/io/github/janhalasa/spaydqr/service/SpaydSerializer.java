@@ -24,6 +24,9 @@ public class SpaydSerializer {
     /** Two accounts of the maximum length, joined by a comma. */
     private static final int MAX_ALT_ACC_LENGTH = 93;
 
+    /** Includes the non-breaking spaces, which String.trim() and String.strip() keep. */
+    private static final String WHITESPACE = " \t\n\u000B\f\r\u00A0\u2007\u202F";
+
     private static final Pattern NON_ISO_8859_1 = Pattern.compile("[^\\x00-\\xFF]+");
 
     private static final Pattern BIC = Pattern.compile("[A-Z0-9]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?");
@@ -37,7 +40,7 @@ public class SpaydSerializer {
 
     private static String normalize(String value, boolean apply) {
         return apply
-                ? StringUtils.upperCase(StringUtils.stripAccents(StringUtils.trim(value)), Locale.ROOT)
+                ? StringUtils.upperCase(StringUtils.stripAccents(value), Locale.ROOT)
                 : value;
     }
 
@@ -69,8 +72,8 @@ public class SpaydSerializer {
         if (!isValidIban(result)) {
             throw new IllegalArgumentException("IBAN is not valid");
         }
-        if (StringUtils.isNotBlank(bankAccount.getBic())) {
-            String bic = bankAccount.getBic().trim().toUpperCase(Locale.ROOT);
+        String bic = StringUtils.upperCase(StringUtils.strip(bankAccount.getBic(), WHITESPACE), Locale.ROOT);
+        if (StringUtils.isNotBlank(bic)) {
             if (!BIC.matcher(bic).matches()) {
                 throw new IllegalArgumentException("BIC is not valid");
             }
@@ -79,19 +82,20 @@ public class SpaydSerializer {
         return result;
     }
 
-    /** Skips a blank value. The message leaves out the rejected value, because it may be personal data. */
+    /** Trims the value and skips a blank one. The message leaves out the rejected value, because it may be personal data. */
     private static void putText(Map<String, String> fields, String key, String value, String format) {
-        if (StringUtils.isBlank(value)) {
+        String trimmed = StringUtils.strip(value, WHITESPACE);
+        if (StringUtils.isBlank(trimmed)) {
             return;
         }
-        if (!toIso88591(value).matches(format)) {
+        if (!toIso88591(trimmed).matches(format)) {
             throw new IllegalArgumentException("Invalid value of " + key + ", expected format: " + format);
         }
-        fields.put(key, value);
+        fields.put(key, trimmed);
     }
 
     /**
-     * @param normalizeStrings true trims the payment note and beneficiary name, strips all their accents and
+     * @param normalizeStrings true strips all accents from the payment note and beneficiary name and
      *                         converts them to upper case; false strips only accents ISO-8859-1 cannot represent
      */
     public static String serialize(Payment payment, boolean includeChecksum, boolean normalizeStrings) {

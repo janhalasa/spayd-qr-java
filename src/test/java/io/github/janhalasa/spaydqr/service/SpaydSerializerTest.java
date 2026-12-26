@@ -145,7 +145,7 @@ public class SpaydSerializerTest {
     @Test
     void givenFormattedIbanAndBlankBic_whenSerialize_thenPlainIban() {
         Payment payment = Payment.builder()
-                .bankAccount(new BankAccount("CZ55 0800 0000 0012 3456 7899", ""))
+                .bankAccount(new BankAccount("CZ55 0800 0000 0012 3456 7899", "\u00A0"))
                 .build();
         assertEquals("SPD*1.0*ACC:CZ5508000000001234567899", SpaydSerializer.serialize(payment));
     }
@@ -220,10 +220,10 @@ public class SpaydSerializerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {" gibaczpx ", "GIBACZPXXXX"})
+    @ValueSource(strings = {" gibaczpx ", "\u00A0GIBACZPX\u00A0", "GIBACZPXXXX"})
     void givenValidBic_whenSerialize_thenTrimmedAndUpperCase(String bic) {
         Payment payment = Payment.builder().bankAccount(new BankAccount("CZ5508000000001234567899", bic)).build();
-        assertEquals("SPD*1.0*ACC:CZ5508000000001234567899+" + bic.trim().toUpperCase(Locale.ROOT),
+        assertEquals("SPD*1.0*ACC:CZ5508000000001234567899+" + bic.replaceAll("[ \u00A0]", "").toUpperCase(Locale.ROOT),
                 SpaydSerializer.serialize(payment));
     }
 
@@ -292,8 +292,22 @@ public class SpaydSerializerTest {
     }
 
     @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void givenValuesSurroundedByWhitespace_whenSerialize_thenTrimmed(boolean normalizeStrings) {
+        Payment payment = payment()
+                .currencyCode(" CZK ").originatorsReference(" 1 ")
+                .beneficiaryName("\u00A0" + "A".repeat(35) + "\u202F").paymentNote("\t\u00A0 A B\u2007\n")
+                .notificationType(" E ").notificationAddress(" a@b.cz ")
+                .constantSymbol(" 2 ").variableSymbol("\u00A03\u00A0").specificSymbol(" 4 ")
+                .build();
+        assertEquals("SPD*1.0*ACC:CZ5508000000001234567899*CC:CZK*MSG:A B*NT:E*NTA:a@b.cz*RF:1*RN:" + "A".repeat(35)
+                        + "*X-KS:2*X-SS:4*X-VS:3",
+                SpaydSerializer.serialize(payment, false, normalizeStrings));
+    }
+
+    @ParameterizedTest
     @NullSource
-    @ValueSource(strings = {"", " "})
+    @ValueSource(strings = {"", " ", "\u00A0"})
     void givenBlankFields_whenSerialize_thenSkipped(String blank) {
         Payment payment = payment()
                 .currencyCode(blank).originatorsReference(blank).beneficiaryName(blank).paymentNote(blank)
