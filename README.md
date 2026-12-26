@@ -26,6 +26,8 @@ tool supporting this feature, so I couldn't verify the result.
 
 ## Installation
 
+[![Latest release](https://img.shields.io/github/v/release/janhalasa/spayd-qr-java)](https://github.com/janhalasa/spayd-qr-java/releases/latest)
+
 If you just want the SPAYD string generator, you can exclude the `com.google.zxing` dependencies.
 
 ### Maven
@@ -37,7 +39,7 @@ Add the following dependencies to your `pom.xml`:
     <dependency>
         <groupId>io.github.janhalasa</groupId>
         <artifactId>spayd-qr-java</artifactId>
-        <version>1.0.2</version>
+        <version>...</version>
     </dependency>
 </dependencies>
 ```
