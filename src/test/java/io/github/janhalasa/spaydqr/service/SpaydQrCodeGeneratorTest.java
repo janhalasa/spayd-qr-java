@@ -122,6 +122,13 @@ class SpaydQrCodeGeneratorTest {
         assertTrue(titleFound);
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void givenNegativeSize_whenGenerateQrCode_thenException(boolean includeBorderAndTitle) {
+        assertThrows(IllegalArgumentException.class, () -> SpaydQrCodeGenerator.generateQrCodeFromString(
+                "SPD*1.0*ACC:CZ5508000000001234567899", -1, includeBorderAndTitle));
+    }
+
     private static boolean isBlack(BufferedImage image, int x, int y) {
         return (image.getRGB(x, y) & 0xFF) < 128;
     }

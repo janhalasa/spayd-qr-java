@@ -63,6 +63,9 @@ public class SpaydQrCodeGenerator {
      */
     public static byte[] generateQrCodeFromString(String spaydString, int size, boolean includeBorderAndTitle)
             throws IOException, WriterException {
+        if (size < 0) {
+            throw new IllegalArgumentException("Size cannot be negative, got: " + size);
+        }
         ByteArrayOutputStream pngOutputStream = new ByteArrayOutputStream();
         if (includeBorderAndTitle) {
             // Size 0 and no margin give one pixel per module

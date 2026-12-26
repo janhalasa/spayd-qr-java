@@ -16,7 +16,8 @@ public class CzechIbanGeneratorTest {
     @ParameterizedTest
     @DisplayName("Should correctly convert known Czech account numbers to IBAN")
     @CsvSource({
-            "0800, 1234567899, '', CZ55 0800 0000 0012 3456 7899"
+            "0800, 1234567899, '', CZ55 0800 0000 0012 3456 7899",
+            "0800, 1234567899, 19, CZ41 0800 0000 1912 3456 7899"
     })
     void testKnownIbanConversions(String bankCode, String account, String prefix, String expectedIban) {
         String iban = CzechIbanGenerator.composeCzechIban(bankCode, account, prefix);
@@ -175,18 +176,6 @@ public class CzechIbanGeneratorTest {
 
     // Format Tests
 
-    @Test
-    @DisplayName("Should format IBAN with spaces")
-    void testIbanFormatting() {
-        String result = CzechIbanGenerator.formatIban(CzechIbanGenerator.composeCzechIban("0800", VALID_ACCOUNT_NUMBER, ""));
-        String[] parts = result.split(" ");
-        assertEquals(6, parts.length);
-        assertEquals(4, parts[0].length()); // CZ##
-        for (int i = 1; i < parts.length; i++) {
-            assertEquals(4, parts[i].length());
-        }
-    }
-
     @ParameterizedTest
     @DisplayName("Should format IBAN with or without separators")
     @ValueSource(strings = {"CZ5508000000001234567899", "CZ55 0800 0000 0012 3456 7899", "CZ55-0800-0000-0012-3456-7899"})
@@ -199,24 +188,6 @@ public class CzechIbanGeneratorTest {
     @ValueSource(strings = {"", "CZ550800000000123456789", "CZ55080000000012345678990"})
     void testFormatIbanInvalidLength(String iban) {
         assertThrows(IllegalArgumentException.class, () -> CzechIbanGenerator.formatIban(iban));
-    }
-
-    @Test
-    @DisplayName("Should create valid IBAN with correct check digits")
-    void testCheckDigitCalculation() {
-        String result = CzechIbanGenerator.composeCzechIban("0800", VALID_ACCOUNT_NUMBER, "19");
-
-        // The check digits should be numeric
-        String checkDigits = result.substring(2, 4);
-        assertTrue(checkDigits.matches("\\d{2}"));
-    }
-
-    @Test
-    @DisplayName("Should produce IBAN with correct total length")
-    void testIbanLength() {
-        String result = CzechIbanGenerator.formatIban(CzechIbanGenerator.composeCzechIban("0800", VALID_ACCOUNT_NUMBER, "19"));
-        String unformatted = CzechIbanGenerator.unformatIban(result);
-        assertEquals(24, unformatted.length());
     }
 
     // Edge Case Tests
