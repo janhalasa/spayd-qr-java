@@ -8,8 +8,11 @@ import com.google.zxing.qrcode.QRCodeReader;
 import io.github.janhalasa.spaydqr.model.BankAccount;
 import io.github.janhalasa.spaydqr.model.Payment;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.util.Map;
 
@@ -56,5 +59,18 @@ class SpaydQrCodeGeneratorTest {
         byte[] qrImage = SpaydQrCodeGenerator.generateQrCode(payment, 100, true, false);
         assertEquals(SpaydSerializer.serialize(payment, true, false), decode(qrImage));
         // java.nio.file.Files.write(java.nio.file.Path.of("spayd-qr.png"), qrImage);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {232, 290}) // sizes where the code fills the whole image if it has no border
+    void givenDarkBackground_whenGenerateQrCode_thenReadable(int size) throws Exception {
+        String spaydString = "SPD*1.0*ACC:CZ5508000000001234567899*AM:1.00";
+        BufferedImage qrCode = ImageIO.read(new ByteArrayInputStream(
+                SpaydQrCodeGenerator.generateQrCodeFromString(spaydString, size)));
+        BufferedImage darkPage = new BufferedImage(size + 100, size + 100, BufferedImage.TYPE_INT_RGB);
+        darkPage.createGraphics().drawImage(qrCode, 50, 50, null);
+
+        BinaryBitmap bitmap = new BinaryBitmap(new HybridBinarizer(new BufferedImageLuminanceSource(darkPage)));
+        assertEquals(spaydString, new QRCodeReader().decode(bitmap).getText());
     }
 }

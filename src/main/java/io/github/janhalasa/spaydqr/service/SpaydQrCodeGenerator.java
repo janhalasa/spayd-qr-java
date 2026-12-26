@@ -33,7 +33,7 @@ public class SpaydQrCodeGenerator {
         Map<EncodeHintType, Object> hints = new EnumMap<>(EncodeHintType.class);
         hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M);
         hints.put(EncodeHintType.CHARACTER_SET, "ISO-8859-1");
-        hints.put(EncodeHintType.MARGIN, 0);
+        hints.put(EncodeHintType.MARGIN, 4); // white border required by the QR standard, in modules
 
         BitMatrix bitMatrix = qrCodeWriter.encode(spaydString, BarcodeFormat.QR_CODE, size, size, hints);
 
