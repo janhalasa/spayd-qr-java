@@ -23,6 +23,8 @@ public class SpaydSerializer {
 
     private static final Pattern NON_ISO_8859_1 = Pattern.compile("[^\\x00-\\xFF]+");
 
+    private static final Pattern BIC = Pattern.compile("[A-Z0-9]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?");
+
     /** Strips accents from characters outside ISO-8859-1. Those without a base letter in it become '?'. */
     private static String toIso88591(String value) {
         String stripped = NON_ISO_8859_1.matcher(value)
@@ -65,7 +67,11 @@ public class SpaydSerializer {
             throw new IllegalArgumentException("IBAN is not valid");
         }
         if (StringUtils.isNotBlank(bankAccount.getBic())) {
-            result += "+" + bankAccount.getBic();
+            String bic = bankAccount.getBic().trim().toUpperCase(Locale.ROOT);
+            if (!BIC.matcher(bic).matches()) {
+                throw new IllegalArgumentException("BIC is not valid");
+            }
+            result += "+" + bic;
         }
         return result;
     }

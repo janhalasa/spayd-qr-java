@@ -204,6 +204,29 @@ public class SpaydSerializerTest {
         assertEquals("SPD*1.0*ACC:CZ5508000000001234567899", SpaydSerializer.serialize(payment));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "GIBACZPX,SK3112000000198742637541", // would add another account
+            "GIBA CZPX",
+            "GIBACZP",
+            "GIBACZPXXX"
+    })
+    void givenInvalidBic_whenSerialize_thenException(String bic) {
+        BankAccount account = new BankAccount("CZ5508000000001234567899", bic);
+        Payment main = Payment.builder().bankAccount(account).build();
+        Payment alternative = payment().alternativeBankAccounts(List.of(account)).build();
+        assertThrows(IllegalArgumentException.class, () -> SpaydSerializer.serialize(main));
+        assertThrows(IllegalArgumentException.class, () -> SpaydSerializer.serialize(alternative));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {" gibaczpx ", "GIBACZPXXXX"})
+    void givenValidBic_whenSerialize_thenTrimmedAndUpperCase(String bic) {
+        Payment payment = Payment.builder().bankAccount(new BankAccount("CZ5508000000001234567899", bic)).build();
+        assertEquals("SPD*1.0*ACC:CZ5508000000001234567899+" + bic.trim().toUpperCase(Locale.ROOT),
+                SpaydSerializer.serialize(payment));
+    }
+
     @Test
     void givenForeignIbanWithLetters_whenSerialize_thenAccepted() {
         Payment payment = Payment.builder().bankAccount(new BankAccount("GB82WEST12345698765432")).build();
