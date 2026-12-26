@@ -3,10 +3,13 @@ package io.github.janhalasa.spaydqr.service;
 import io.github.janhalasa.spaydqr.model.BankAccount;
 import io.github.janhalasa.spaydqr.model.Payment;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -84,5 +87,22 @@ public class SpaydSerializerTest {
                 .build();
         String result = SpaydSerializer.serialize(payment, true, true);
         assertEquals(expected, result);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"cs-CZ", "sk-SK", "en-US", "ar-EG"})
+    void givenAnyDefaultLocale_whenSerialize_thenSameSpaydString(String languageTag) {
+        Locale original = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.forLanguageTag(languageTag));
+            Payment payment = Payment.builder()
+                    .bankAccount(new BankAccount(CzechIbanGenerator.composeCzechIban("0800", "1234567899", null)))
+                    .amount(new BigDecimal("123.45"))
+                    .paymentNote("jidlo")
+                    .build();
+            assertEquals("SPD*1.0*ACC:CZ5508000000001234567899*AM:123.45*MSG:JIDLO", SpaydSerializer.serialize(payment));
+        } finally {
+            Locale.setDefault(original);
+        }
     }
 }

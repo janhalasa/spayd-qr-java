@@ -4,29 +4,22 @@ import io.github.janhalasa.spaydqr.model.BankAccount;
 import io.github.janhalasa.spaydqr.model.Payment;
 import org.apache.commons.lang3.StringUtils;
 
-import java.text.DecimalFormat;
+import java.math.RoundingMode;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.zip.CRC32;
 
 public class SpaydSerializer {
 
-    static final DecimalFormat DECIMAL_FORMAT;
-
-    static {
-        DECIMAL_FORMAT = new DecimalFormat("0.##");
-        DECIMAL_FORMAT.setMaximumFractionDigits(9);
-        DECIMAL_FORMAT.setGroupingUsed(false);
-    }
-
     private static String toISO88591(String value, boolean apply) {
         if (value == null) {
             return null;
         }
         return apply
-                ? StringUtils.stripAccents(value.trim()).toUpperCase()
+                ? StringUtils.stripAccents(value.trim()).toUpperCase(Locale.ROOT)
                 : value;
     }
 
@@ -61,7 +54,7 @@ public class SpaydSerializer {
         }
 
         if (payment.getAmount() != null) {
-            fields.put("AM", DECIMAL_FORMAT.format(payment.getAmount()));
+            fields.put("AM", payment.getAmount().setScale(2, RoundingMode.UNNECESSARY).toPlainString());
         }
         if (payment.getCurrencyCode() != null) {
             fields.put("CC", payment.getCurrencyCode());

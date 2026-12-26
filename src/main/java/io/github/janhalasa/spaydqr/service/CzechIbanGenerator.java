@@ -1,6 +1,7 @@
 package io.github.janhalasa.spaydqr.service;
 
 import java.math.BigInteger;
+import java.util.Locale;
 
 public class CzechIbanGenerator {
 
@@ -30,8 +31,8 @@ public class CzechIbanGenerator {
         String normalizedPrefix = (prefix == null || prefix.isEmpty()) ? "0" : prefix;
 
         // Pad prefix to 6 digits and account to 10 digits with leading zeros
-        String paddedPrefix = String.format("%06d", Long.parseLong(normalizedPrefix));
-        String paddedAccount = String.format("%010d", Long.parseLong(account));
+        String paddedPrefix = String.format(Locale.ROOT, "%06d", Long.parseLong(normalizedPrefix));
+        String paddedAccount = String.format(Locale.ROOT, "%010d", Long.parseLong(account));
 
         // Create BBAN (Basic Bank Account Number): bankCode + paddedPrefix + paddedAccount
         String bban = bankCode + paddedPrefix + paddedAccount;
@@ -133,7 +134,7 @@ public class CzechIbanGenerator {
         // Check digit = 98 - remainder
         int checkDigit = 98 - remainder;
 
-        return String.format("%02d", checkDigit);
+        return String.format(Locale.ROOT, "%02d", checkDigit);
     }
 
     /**
