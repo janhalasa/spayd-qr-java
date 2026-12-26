@@ -187,6 +187,20 @@ public class CzechIbanGeneratorTest {
         }
     }
 
+    @ParameterizedTest
+    @DisplayName("Should format IBAN with or without separators")
+    @ValueSource(strings = {"CZ5508000000001234567899", "CZ55 0800 0000 0012 3456 7899", "CZ55-0800-0000-0012-3456-7899"})
+    void testFormatIbanInAnyNotation(String iban) {
+        assertEquals("CZ55 0800 0000 0012 3456 7899", CzechIbanGenerator.formatIban(iban));
+    }
+
+    @ParameterizedTest
+    @DisplayName("Should throw exception when IBAN to format has invalid length")
+    @ValueSource(strings = {"", "CZ550800000000123456789", "CZ55080000000012345678990"})
+    void testFormatIbanInvalidLength(String iban) {
+        assertThrows(IllegalArgumentException.class, () -> CzechIbanGenerator.formatIban(iban));
+    }
+
     @Test
     @DisplayName("Should create valid IBAN with correct check digits")
     void testCheckDigitCalculation() {

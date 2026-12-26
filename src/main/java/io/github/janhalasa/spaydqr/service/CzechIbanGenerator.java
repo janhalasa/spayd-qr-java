@@ -139,22 +139,16 @@ public class CzechIbanGenerator {
 
     /**
      * Formats IBAN with spaces for readability, e.g. CZ55 0800 0000 0012 3456 7899.
+     *
+     * @param iban the IBAN, with or without separators
+     * @throws IllegalArgumentException if the IBAN does not have 24 characters without separators
      */
     public static String formatIban(String iban) {
-        if (iban.length() != IBAN_LENGTH) {
-            throw new IllegalStateException("Invalid IBAN length: " + iban.length());
+        String plain = unformatIban(iban);
+        if (plain.length() != IBAN_LENGTH) {
+            throw new IllegalArgumentException("Invalid IBAN length: " + plain.length());
         }
-
-        // Format: CZ## #### #### #### #### ####
-        StringBuilder formatted = new StringBuilder();
-        formatted.append(iban.substring(0, 4));  // CZ##
-
-        for (int i = 4; i < iban.length(); i += 4) {
-            formatted.append(" ");
-            formatted.append(iban.substring(i, Math.min(i + 4, iban.length())));
-        }
-
-        return formatted.toString();
+        return plain.replaceAll("(.{4})(?!$)", "$1 ");
     }
 
     /**
