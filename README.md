@@ -17,9 +17,23 @@ The following attributes are not supported:
 * X-URL,
 * custom attributes not listed in the standard.
 
-Custom styling of the QR code is not supported - the result is just a bare QR code like this:
+By default, the result is just a bare QR code like this:
 
 ![Sample result](spayd-qr.png)
+
+Since version 1.0.3, the border and the "QR platba" title described in the
+[graphic manual](https://qr-platba.cz/graficky-manual/) can be added with the `includeBorderAndTitle` parameter:
+
+```java
+byte[] qrCodePng = SpaydQrCodeGenerator.generateQrCode(payment, 256, true);
+```
+
+![Sample result with the border and title](spayd-qr-border.png)
+
+The title uses the Arial font. If it is not installed, Java uses its default font instead. On a server or in a Docker
+image, make sure at least one font is installed, otherwise drawing the title may fail.
+
+Other custom styling of the QR code is not supported.
 
 The library supports the CRC32 checksum implemented according to the specification, but I couldn't find any other
 tool supporting this feature, so I couldn't verify the result.

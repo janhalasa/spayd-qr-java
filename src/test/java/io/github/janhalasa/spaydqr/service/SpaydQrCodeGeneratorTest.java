@@ -73,4 +73,56 @@ class SpaydQrCodeGeneratorTest {
         BinaryBitmap bitmap = new BinaryBitmap(new HybridBinarizer(new BufferedImageLuminanceSource(darkPage)));
         assertEquals(spaydString, new QRCodeReader().decode(bitmap).getText());
     }
+
+    @ParameterizedTest
+    @ValueSource(ints = {100, 256, 1000})
+    void givenBorderAndTitle_whenGenerateQrCode_thenReadable(int size) throws Exception {
+        Payment payment = Payment.builder().bankAccount(new BankAccount("CZ5508000000001234567899")).build();
+        BufferedImage image = ImageIO.read(new ByteArrayInputStream(
+                SpaydQrCodeGenerator.generateQrCode(payment, size, true)));
+
+        assertEquals(size, image.getWidth());
+        assertEquals(size, image.getHeight());
+        BinaryBitmap bitmap = new BinaryBitmap(new HybridBinarizer(new BufferedImageLuminanceSource(image)));
+        assertEquals(SpaydSerializer.serialize(payment), new QRCodeReader().decode(bitmap).getText());
+    }
+
+    @Test
+    void givenBorderAndTitle_whenGenerateQrCode_thenDrawnAccordingToManual() throws Exception {
+        // 25 modules, so the image is 25 + 13 modules high. With 8 pixels per module, the border is 2 pixels wide.
+        int t = 8;
+        BufferedImage image = ImageIO.read(new ByteArrayInputStream(
+                SpaydQrCodeGenerator.generateQrCodeFromString("SPD*1.0*ACC:CZ5508000000001234567899", 38 * t, true)));
+        int frameWidth = (25 + 8) * t + 4;
+        int left = (38 * t - frameWidth) / 2;
+        int codeLeft = left + 2 + 4 * t;
+        int bottomLine = frameWidth - 1;
+
+        assertTrue(isBlack(image, left, 0));
+        assertFalse(isBlack(image, left - 1, 0));
+        assertTrue(isBlack(image, left + frameWidth - 1, bottomLine));
+        assertFalse(isBlack(image, codeLeft - 1, 2 + 4 * t)); // quiet zone
+        assertTrue(isBlack(image, codeLeft, 2 + 4 * t)); // first module
+        // the gap in the bottom line starts 2T before the title and ends 2T after its 16T
+        assertTrue(isBlack(image, codeLeft - 2 * t - 1, bottomLine));
+        for (int x = codeLeft - 2 * t; x < codeLeft + 18 * t; x++) {
+            assertFalse(isBlack(image, x, bottomLine));
+        }
+        assertTrue(isBlack(image, codeLeft + 18 * t, bottomLine));
+        // the title is under the border and only within its 16T x 4T
+        boolean titleFound = false;
+        for (int y = frameWidth; y < image.getHeight(); y++) {
+            for (int x = 0; x < image.getWidth(); x++) {
+                if (isBlack(image, x, y)) {
+                    titleFound = true;
+                    assertTrue(x >= codeLeft && x < codeLeft + 16 * t && y < frameWidth + 4 * t, x + "," + y);
+                }
+            }
+        }
+        assertTrue(titleFound);
+    }
+
+    private static boolean isBlack(BufferedImage image, int x, int y) {
+        return (image.getRGB(x, y) & 0xFF) < 128;
+    }
 }
