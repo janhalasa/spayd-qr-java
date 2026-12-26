@@ -17,6 +17,7 @@ import java.awt.Shape;
 import java.awt.font.FontRenderContext;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
+import java.awt.image.WritableRaster;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.EnumMap;
@@ -83,9 +84,11 @@ public class SpaydQrCodeGenerator {
 
     private static BufferedImage toImage(BitMatrix pixels) {
         BufferedImage image = new BufferedImage(pixels.getWidth(), pixels.getHeight(), BufferedImage.TYPE_BYTE_BINARY);
+        // Much faster than image.setRGB(), which converts the color of every pixel. 0 is black, 1 is white.
+        WritableRaster raster = image.getRaster();
         for (int y = 0; y < pixels.getHeight(); y++) {
             for (int x = 0; x < pixels.getWidth(); x++) {
-                image.setRGB(x, y, (pixels.get(x, y) ? Color.BLACK : Color.WHITE).getRGB());
+                raster.setSample(x, y, 0, pixels.get(x, y) ? 0 : 1);
             }
         }
         return image;
