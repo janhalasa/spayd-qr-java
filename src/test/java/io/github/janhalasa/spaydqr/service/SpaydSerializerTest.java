@@ -186,7 +186,9 @@ public class SpaydSerializerTest {
             "CZ5508000000001234567898", // wrong last digit
             "CZ5508000000001234567899,CZ5508000000001234567899",
             "1234567899/0800",
-            "CZ55"
+            "CZ55",
+            "CZ2408000000001234567", // valid check digits, but too short
+            "CZ590800000000123456789A" // valid check digits, but contains a letter
     })
     void givenInvalidIban_whenSerialize_thenException(String iban) {
         Payment payment = Payment.builder().bankAccount(new BankAccount(iban)).build();

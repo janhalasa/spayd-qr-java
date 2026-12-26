@@ -53,9 +53,12 @@ public class SpaydSerializer {
         return serialize(payment, false, true);
     }
 
-    /** Checks the general IBAN format and its mod 97 check digits, for any country. */
+    /** Checks the general IBAN format and its mod 97 check digits for any country, and the exact format for Czechia. */
     private static boolean isValidIban(String iban) {
         if (!iban.matches("[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}")) {
+            return false;
+        }
+        if (iban.startsWith("CZ") && !iban.matches("CZ[0-9]{22}")) {
             return false;
         }
         String digits = (iban.substring(4) + iban.substring(0, 4)).chars()
