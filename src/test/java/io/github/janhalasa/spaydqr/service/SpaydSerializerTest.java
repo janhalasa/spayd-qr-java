@@ -41,13 +41,13 @@ public class SpaydSerializerTest {
 
     @Test
     void givenAllFieldsSet_whenSerialize_thenValidSpaydString() {
-        String expected = "SPD*1.0*ACC:CZ5508000000001234567899+GIBACZPX*ALT-ACC:SK3581800000510543524521+TATRSKBX,SK3112000000001987426375*AM:123.45*CC:CZK*DT:20290131*MSG:ZPRAVA PRO PRIJEMCE*X-KS:0308*X-SS:11111*X-VS:22222";
+        String expected = "SPD*1.0*ACC:CZ5508000000001234567899+GIBACZPX*ALT-ACC:SK3581800000510543524521+TATRSKBX,SK3112000000198742637541*AM:123.45*CC:CZK*DT:20290131*MSG:ZPRAVA PRO PRIJEMCE*X-KS:0308*X-SS:11111*X-VS:22222";
 
         Payment payment = Payment.builder()
                 .bankAccount(new BankAccount("CZ5508000000001234567899", "GIBACZPX"))
                 .alternativeBankAccounts(List.of(
                         new BankAccount("SK3581800000510543524521", "TATRSKBX"),
-                        new BankAccount("SK3112000000001987426375")
+                        new BankAccount("SK3112000000198742637541")
                 ))
                 .amount(new BigDecimal("123.45"))
                 .currencyCode("CZK")
@@ -177,5 +177,34 @@ public class SpaydSerializerTest {
                 .build();
         assertEquals("SPD*1.0*ACC:CZ5508000000001234567899*MSG:Prílis zlutoucký kun RCL 5 ?*RN:Lubomír Los",
                 SpaydSerializer.serialize(payment, false, false));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "CZ5508000000001234567898", // wrong last digit
+            "CZ5508000000001234567899,CZ5508000000001234567899",
+            "1234567899/0800",
+            "CZ55"
+    })
+    void givenInvalidIban_whenSerialize_thenException(String iban) {
+        Payment payment = Payment.builder().bankAccount(new BankAccount(iban)).build();
+        assertThrows(IllegalArgumentException.class, () -> SpaydSerializer.serialize(payment));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "CZ55\u00A00800\u00A00000\u00A00012\u00A03456\u00A07899",
+            "CZ55-0800-0000-0012-3456-7899",
+            "cz5508000000001234567899"
+    })
+    void givenIbanInOtherNotation_whenSerialize_thenPlainIban(String iban) {
+        Payment payment = Payment.builder().bankAccount(new BankAccount(iban)).build();
+        assertEquals("SPD*1.0*ACC:CZ5508000000001234567899", SpaydSerializer.serialize(payment));
+    }
+
+    @Test
+    void givenForeignIbanWithLetters_whenSerialize_thenAccepted() {
+        Payment payment = Payment.builder().bankAccount(new BankAccount("GB82WEST12345698765432")).build();
+        assertEquals("SPD*1.0*ACC:GB82WEST12345698765432", SpaydSerializer.serialize(payment));
     }
 }

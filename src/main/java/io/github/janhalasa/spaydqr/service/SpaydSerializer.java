@@ -5,6 +5,7 @@ import io.github.janhalasa.spaydqr.model.Payment;
 import org.apache.commons.lang3.StringUtils;
 
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.time.format.DateTimeFormatter;
@@ -44,11 +45,25 @@ public class SpaydSerializer {
         return serialize(payment, false, true);
     }
 
+    /** Checks the general IBAN format and its mod 97 check digits, for any country. */
+    private static boolean isValidIban(String iban) {
+        if (!iban.matches("[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}")) {
+            return false;
+        }
+        String digits = (iban.substring(4) + iban.substring(0, 4)).chars()
+                .mapToObj(c -> String.valueOf(Character.getNumericValue(c)))
+                .collect(Collectors.joining());
+        return new BigInteger(digits).mod(BigInteger.valueOf(97)).intValue() == 1;
+    }
+
     private static String bankAccountValue(BankAccount bankAccount) {
         if (bankAccount == null || StringUtils.isBlank(bankAccount.getIban())) {
             throw new IllegalArgumentException("Bank account (IBAN) is required");
         }
-        String result = CzechIbanGenerator.unformatIban(bankAccount.getIban());
+        String result = CzechIbanGenerator.unformatIban(bankAccount.getIban()).toUpperCase(Locale.ROOT);
+        if (!isValidIban(result)) {
+            throw new IllegalArgumentException("IBAN is not valid");
+        }
         if (StringUtils.isNotBlank(bankAccount.getBic())) {
             result += "+" + bankAccount.getBic();
         }

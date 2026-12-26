@@ -161,6 +161,6 @@ public class CzechIbanGenerator {
      * Removes formatting from IBAN (spaces, dashes).
      */
     public static String unformatIban(String iban) {
-        return iban.replaceAll("[\\s]", "");
+        return iban.replaceAll("[\\s\\u00A0-]", "");
     }
 }
