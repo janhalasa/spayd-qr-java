@@ -105,4 +105,15 @@ public class SpaydSerializerTest {
             Locale.setDefault(original);
         }
     }
+
+    @Test
+    void givenSeparatorsInValues_whenSerialize_thenEscaped() {
+        Payment payment = Payment.builder()
+                .bankAccount(new BankAccount("CZ5508000000001234567899"))
+                .paymentNote("50% *AM:9999 %2A")
+                .variableSymbol("1*X-SS:2")
+                .build();
+        assertEquals("SPD*1.0*ACC:CZ5508000000001234567899*MSG:50%25 %2AAM:9999 %252A*X-VS:1%2AX-SS:2",
+                SpaydSerializer.serialize(payment));
+    }
 }

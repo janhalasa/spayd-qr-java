@@ -23,6 +23,11 @@ public class SpaydSerializer {
                 : value;
     }
 
+    /** Keeps a value from ending its field early: '*' separates fields, '%' starts an escape sequence. */
+    private static String escape(String value) {
+        return value.replace("%", "%25").replace("*", "%2A");
+    }
+
     private static void validate(Payment payment) {
         if (payment.getBankAccount() == null) {
             throw new IllegalArgumentException("Bank account (IBAN) is required");
@@ -92,7 +97,7 @@ public class SpaydSerializer {
 
         String fieldsAsString = fields.entrySet().stream()
                 .sorted(Map.Entry.comparingByKey())
-                .map(e -> e.getKey() + ":" + e.getValue())
+                .map(e -> e.getKey() + ":" + escape(e.getValue()))
                 .collect(Collectors.joining("*"));
 
         String result = "SPD*1.0*" + fieldsAsString;
