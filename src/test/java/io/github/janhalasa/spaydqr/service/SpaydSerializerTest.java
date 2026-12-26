@@ -228,6 +228,22 @@ public class SpaydSerializerTest {
     }
 
     @Test
+    void givenAlternativeAccounts_whenSerialize_thenAtMost93CharactersAccepted() {
+        String cz = "CZ5508000000001234567899"; // 24 characters
+        String gb = "GB82WEST12345698765432"; // 22 characters
+        Payment atLimit = payment().alternativeBankAccounts(List.of(
+                new BankAccount(gb), new BankAccount(cz, "GIBACZPX"), new BankAccount(cz, "GIBACZPXXXX"))).build();
+        Payment tooLong = payment().alternativeBankAccounts(List.of(
+                new BankAccount(cz), new BankAccount(gb, "GIBACZPXXXX"), new BankAccount(gb, "GIBACZPXXXX"))).build();
+
+        String altAcc = gb + "," + cz + "+GIBACZPX," + cz + "+GIBACZPXXXX";
+        assertEquals(93, altAcc.length());
+        assertEquals("SPD*1.0*ACC:" + cz + "*ALT-ACC:" + altAcc, SpaydSerializer.serialize(atLimit));
+        Exception exception = assertThrows(IllegalArgumentException.class, () -> SpaydSerializer.serialize(tooLong));
+        assertTrue(exception.getMessage().endsWith("got: 94"), exception.getMessage());
+    }
+
+    @Test
     void givenForeignIbanWithLetters_whenSerialize_thenAccepted() {
         Payment payment = Payment.builder().bankAccount(new BankAccount("GB82WEST12345698765432")).build();
         assertEquals("SPD*1.0*ACC:GB82WEST12345698765432", SpaydSerializer.serialize(payment));

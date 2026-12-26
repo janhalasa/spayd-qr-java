@@ -21,6 +21,9 @@ public class SpaydSerializer {
 
     private static final BigDecimal MAX_AMOUNT = new BigDecimal("9999999.99");
 
+    /** Two accounts of the maximum length, joined by a comma. */
+    private static final int MAX_ALT_ACC_LENGTH = 93;
+
     private static final Pattern NON_ISO_8859_1 = Pattern.compile("[^\\x00-\\xFF]+");
 
     private static final Pattern BIC = Pattern.compile("[A-Z0-9]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?");
@@ -96,9 +99,14 @@ public class SpaydSerializer {
         fields.put("ACC", bankAccountValue(payment.getBankAccount()));
 
         if (payment.getAlternativeBankAccounts() != null && !payment.getAlternativeBankAccounts().isEmpty()) {
-            fields.put("ALT-ACC",payment.getAlternativeBankAccounts().stream()
+            String alternatives = payment.getAlternativeBankAccounts().stream()
                     .map(SpaydSerializer::bankAccountValue)
-                    .collect(Collectors.joining(",")));
+                    .collect(Collectors.joining(","));
+            if (alternatives.length() > MAX_ALT_ACC_LENGTH) {
+                throw new IllegalArgumentException("Alternative bank accounts are too long, maximum is "
+                        + MAX_ALT_ACC_LENGTH + " characters, got: " + alternatives.length());
+            }
+            fields.put("ALT-ACC", alternatives);
         }
 
         if (payment.getAmount() != null) {
