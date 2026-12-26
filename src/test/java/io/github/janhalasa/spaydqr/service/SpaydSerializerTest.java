@@ -167,4 +167,15 @@ public class SpaydSerializerTest {
                 .build();
         assertEquals("SPD*1.0*ACC:CZ5508000000001234567899*AM:" + amount, SpaydSerializer.serialize(payment));
     }
+
+    @Test
+    void givenCharactersOutsideIso88591_whenSerializeWithoutNormalization_thenOnlyTheirAccentsStripped() {
+        Payment payment = Payment.builder()
+                .bankAccount(new BankAccount("CZ5508000000001234567899"))
+                .beneficiaryName("Ľubomír Łoś")
+                .paymentNote("Příliš žluťoučký kůň ŘČĽ 5 €")
+                .build();
+        assertEquals("SPD*1.0*ACC:CZ5508000000001234567899*MSG:Prílis zlutoucký kun RCL 5 ?*RN:Lubomír Los",
+                SpaydSerializer.serialize(payment, false, false));
+    }
 }

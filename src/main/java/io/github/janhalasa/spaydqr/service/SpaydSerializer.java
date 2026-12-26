@@ -11,6 +11,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.zip.CRC32;
 
@@ -18,10 +20,16 @@ public class SpaydSerializer {
 
     private static final BigDecimal MAX_AMOUNT = new BigDecimal("9999999.99");
 
-    private static String toISO88591(String value, boolean apply) {
-        if (value == null) {
-            return null;
-        }
+    private static final Pattern NON_ISO_8859_1 = Pattern.compile("[^\\x00-\\xFF]+");
+
+    /** Strips accents from characters outside ISO-8859-1. Those without a base letter in it become '?'. */
+    private static String toIso88591(String value) {
+        String stripped = NON_ISO_8859_1.matcher(value)
+                .replaceAll(match -> Matcher.quoteReplacement(StringUtils.stripAccents(match.group())));
+        return new String(stripped.getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.ISO_8859_1);
+    }
+
+    private static String normalize(String value, boolean apply) {
         return apply
                 ? StringUtils.stripAccents(value.trim()).toUpperCase(Locale.ROOT)
                 : value;
@@ -47,6 +55,10 @@ public class SpaydSerializer {
         return result;
     }
 
+    /**
+     * @param normalizeStrings true trims the payment note and beneficiary name, strips all their accents and
+     *                         converts them to upper case; false strips only accents ISO-8859-1 cannot represent
+     */
     public static String serialize(Payment payment, boolean includeChecksum, boolean normalizeStrings) {
         final Map<String, String> fields = new HashMap<>();
         fields.put("ACC", bankAccountValue(payment.getBankAccount()));
@@ -70,7 +82,7 @@ public class SpaydSerializer {
             fields.put("RF", payment.getOriginatorsReference());
         }
         if (payment.getBeneficiaryName() != null) {
-            fields.put("RN", toISO88591(payment.getBeneficiaryName(), normalizeStrings));
+            fields.put("RN", normalize(payment.getBeneficiaryName(), normalizeStrings));
         }
         if (payment.getPaymentDueDate() != null) {
             fields.put("DT", DateTimeFormatter.BASIC_ISO_DATE.format(payment.getPaymentDueDate()));
@@ -79,7 +91,7 @@ public class SpaydSerializer {
             fields.put("PT", "IP");
         }
         if (payment.getPaymentNote() != null) {
-            fields.put("MSG", toISO88591(payment.getPaymentNote(), normalizeStrings));
+            fields.put("MSG", normalize(payment.getPaymentNote(), normalizeStrings));
         }
         if (payment.getNotificationType() != null) {
             fields.put("NT", payment.getNotificationType());
@@ -99,13 +111,13 @@ public class SpaydSerializer {
 
         String fieldsAsString = fields.entrySet().stream()
                 .sorted(Map.Entry.comparingByKey())
-                .map(e -> e.getKey() + ":" + escape(e.getValue()))
+                .map(e -> e.getKey() + ":" + escape(toIso88591(e.getValue())))
                 .collect(Collectors.joining("*"));
 
         String result = "SPD*1.0*" + fieldsAsString;
         if (includeChecksum) {
             CRC32 crc32 = new CRC32();
-            crc32.update(result.getBytes(StandardCharsets.UTF_8));
+            crc32.update(result.getBytes(StandardCharsets.ISO_8859_1));
             result += String.format(Locale.ROOT, "*CRC32:%08X", crc32.getValue());
         }
         return result;
