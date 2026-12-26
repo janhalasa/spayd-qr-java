@@ -58,8 +58,10 @@ dependencies {
 
 import io.github.janhalasa.spaydqr.model.BankAccount;
 import io.github.janhalasa.spaydqr.model.Payment;
-import io.github.janhalasa.spaydqr.service.PayBySquareGenerator;
+import io.github.janhalasa.spaydqr.service.SpaydQrCodeGenerator;
+import io.github.janhalasa.spaydqr.service.SpaydSerializer;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public class OneTimePayment {
@@ -88,9 +90,9 @@ import io.github.janhalasa.spaydqr.service.CzechIbanGenerator;
 
 public class Iban {
     public static void main(String[] args) {
-        String iban = CzechIbanGenerator.composeCzechIban("0800", "1234567899");
+        String iban = CzechIbanGenerator.composeCzechIban("0800", "1234567899", null); // bank code, account number, prefix
         // CZ5508000000001234567899
-        CzechIbanGenerator.formatIban(iban);
+        String formatted = CzechIbanGenerator.formatIban(iban);
         // CZ55 0800 0000 0012 3456 7899
     }
 }
