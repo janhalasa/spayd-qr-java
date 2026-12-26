@@ -4,6 +4,7 @@ import io.github.janhalasa.spaydqr.model.BankAccount;
 import io.github.janhalasa.spaydqr.model.Payment;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -11,6 +12,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -112,9 +114,9 @@ public class SpaydSerializerTest {
         Payment payment = Payment.builder()
                 .bankAccount(new BankAccount("CZ5508000000001234567899"))
                 .paymentNote("50% *AM:9999 %2A")
-                .variableSymbol("1*X-SS:2")
+                .beneficiaryName("1*X-SS:2")
                 .build();
-        assertEquals("SPD*1.0*ACC:CZ5508000000001234567899*MSG:50%25 %2AAM:9999 %252A*X-VS:1%2AX-SS:2",
+        assertEquals("SPD*1.0*ACC:CZ5508000000001234567899*MSG:50%25 %2AAM:9999 %252A*RN:1%2AX-SS:2",
                 SpaydSerializer.serialize(payment));
     }
 
@@ -206,5 +208,60 @@ public class SpaydSerializerTest {
     void givenForeignIbanWithLetters_whenSerialize_thenAccepted() {
         Payment payment = Payment.builder().bankAccount(new BankAccount("GB82WEST12345698765432")).build();
         assertEquals("SPD*1.0*ACC:GB82WEST12345698765432", SpaydSerializer.serialize(payment));
+    }
+
+    private static Payment.PaymentBuilder payment() {
+        return Payment.builder().bankAccount(new BankAccount("CZ5508000000001234567899"));
+    }
+
+    static Stream<Payment.PaymentBuilder> invalidFields() {
+        return Stream.of(
+                payment().currencyCode("Kč"),
+                payment().originatorsReference("12345678901234567"),
+                payment().beneficiaryName("A".repeat(36)),
+                payment().paymentNote("A".repeat(61)),
+                payment().notificationType("SMS"),
+                payment().notificationAddress("a".repeat(321)),
+                payment().constantSymbol("12345678901"),
+                payment().variableSymbol("FA-2026"),
+                payment().specificSymbol("1 2"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidFields")
+    void givenInvalidField_whenSerialize_thenException(Payment.PaymentBuilder builder) {
+        assertThrows(IllegalArgumentException.class, () -> SpaydSerializer.serialize(builder.build()));
+    }
+
+    @Test
+    void givenFieldsAtLimit_whenSerialize_thenAccepted() {
+        Payment payment = payment()
+                .currencyCode("czk")
+                .originatorsReference("1234567890123456")
+                .beneficiaryName("Ř".repeat(35))
+                .paymentNote("*".repeat(60))
+                .notificationType("E")
+                .notificationAddress("ales.dynda@abc.cz")
+                .constantSymbol("0000000308")
+                .variableSymbol("1234567890")
+                .specificSymbol("0")
+                .build();
+        assertEquals("SPD*1.0*ACC:CZ5508000000001234567899*CC:CZK*MSG:" + "%2A".repeat(60)
+                        + "*NT:E*NTA:ales.dynda@abc.cz*RF:1234567890123456*RN:" + "R".repeat(35)
+                        + "*X-KS:0000000308*X-SS:0*X-VS:1234567890",
+                SpaydSerializer.serialize(payment));
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", " "})
+    void givenBlankFields_whenSerialize_thenSkipped(String blank) {
+        Payment payment = payment()
+                .currencyCode(blank).originatorsReference(blank).beneficiaryName(blank).paymentNote(blank)
+                .notificationType(blank).notificationAddress(blank)
+                .constantSymbol(blank).variableSymbol(blank).specificSymbol(blank)
+                .build();
+        assertEquals("SPD*1.0*ACC:CZ5508000000001234567899", SpaydSerializer.serialize(payment));
+        assertEquals("SPD*1.0*ACC:CZ5508000000001234567899", SpaydSerializer.serialize(payment, false, false));
     }
 }

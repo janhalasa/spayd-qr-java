@@ -32,7 +32,7 @@ public class SpaydSerializer {
 
     private static String normalize(String value, boolean apply) {
         return apply
-                ? StringUtils.stripAccents(value.trim()).toUpperCase(Locale.ROOT)
+                ? StringUtils.upperCase(StringUtils.stripAccents(StringUtils.trim(value)), Locale.ROOT)
                 : value;
     }
 
@@ -70,6 +70,17 @@ public class SpaydSerializer {
         return result;
     }
 
+    /** Skips a blank value. The message leaves out the rejected value, because it may be personal data. */
+    private static void putText(Map<String, String> fields, String key, String value, String format) {
+        if (StringUtils.isBlank(value)) {
+            return;
+        }
+        if (!toIso88591(value).matches(format)) {
+            throw new IllegalArgumentException("Invalid value of " + key + ", expected format: " + format);
+        }
+        fields.put(key, value);
+    }
+
     /**
      * @param normalizeStrings true trims the payment note and beneficiary name, strips all their accents and
      *                         converts them to upper case; false strips only accents ISO-8859-1 cannot represent
@@ -90,39 +101,21 @@ public class SpaydSerializer {
             }
             fields.put("AM", payment.getAmount().setScale(2, RoundingMode.UNNECESSARY).toPlainString());
         }
-        if (payment.getCurrencyCode() != null) {
-            fields.put("CC", payment.getCurrencyCode());
-        }
-        if (payment.getOriginatorsReference() != null) {
-            fields.put("RF", payment.getOriginatorsReference());
-        }
-        if (payment.getBeneficiaryName() != null) {
-            fields.put("RN", normalize(payment.getBeneficiaryName(), normalizeStrings));
-        }
+        putText(fields, "CC", StringUtils.upperCase(payment.getCurrencyCode(), Locale.ROOT), "[A-Z]{3}");
+        putText(fields, "RF", payment.getOriginatorsReference(), "[0-9]{1,16}");
+        putText(fields, "RN", normalize(payment.getBeneficiaryName(), normalizeStrings), "(?s).{1,35}");
         if (payment.getPaymentDueDate() != null) {
             fields.put("DT", DateTimeFormatter.BASIC_ISO_DATE.format(payment.getPaymentDueDate()));
         }
         if (Boolean.TRUE.equals(payment.getInstantPayment())) {
             fields.put("PT", "IP");
         }
-        if (payment.getPaymentNote() != null) {
-            fields.put("MSG", normalize(payment.getPaymentNote(), normalizeStrings));
-        }
-        if (payment.getNotificationType() != null) {
-            fields.put("NT", payment.getNotificationType());
-        }
-        if (payment.getNotificationAddress() != null) {
-            fields.put("NTA", payment.getNotificationAddress());
-        }
-        if (payment.getConstantSymbol() != null) {
-            fields.put("X-KS", payment.getConstantSymbol());
-        }
-        if (payment.getVariableSymbol() != null) {
-            fields.put("X-VS", payment.getVariableSymbol());
-        }
-        if (payment.getSpecificSymbol() != null) {
-            fields.put("X-SS", payment.getSpecificSymbol());
-        }
+        putText(fields, "MSG", normalize(payment.getPaymentNote(), normalizeStrings), "(?s).{1,60}");
+        putText(fields, "NT", payment.getNotificationType(), "[PE]");
+        putText(fields, "NTA", payment.getNotificationAddress(), ".{1,320}");
+        putText(fields, "X-KS", payment.getConstantSymbol(), "[0-9]{1,10}");
+        putText(fields, "X-VS", payment.getVariableSymbol(), "[0-9]{1,10}");
+        putText(fields, "X-SS", payment.getSpecificSymbol(), "[0-9]{1,10}");
 
         String fieldsAsString = fields.entrySet().stream()
                 .sorted(Map.Entry.comparingByKey())
