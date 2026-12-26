@@ -48,7 +48,7 @@ Add the following dependencies to your `pom.xml`:
 
 ```groovy
 dependencies {
-    compile "io.github.janhalasa:spayd-qr-java:1.0.2"
+    implementation "io.github.janhalasa:spayd-qr-java:1.0.2"
 }
 ```
 

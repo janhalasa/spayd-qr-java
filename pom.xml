@@ -6,10 +6,10 @@
     <artifactId>spayd-qr-java</artifactId>
     <version>1.0.3-SNAPSHOT</version>
 
-    <name>Pay by Square Java</name>
-    <description>Java library for generating payments QR codes used in Slovakia</description>
+    <name>SPAYD QR Java</name>
+    <description>Java library for generating QR codes payments in the SPAYD format used in Czechia</description>
     <url>https://github.com/janhalasa/spayd-qr-java</url>
-    <inceptionYear>2023</inceptionYear>
+    <inceptionYear>2025</inceptionYear>
     <developers>
         <developer>
             <name>Ján Halaša</name>
