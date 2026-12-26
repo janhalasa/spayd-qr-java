@@ -164,6 +164,15 @@ public class CzechIbanGeneratorTest {
         assertTrue(exception.getMessage().contains("must contain only digits"), exception.getMessage());
     }
 
+    @Test
+    @DisplayName("Should throw exception when prefix is not modulo 11")
+    void testPrefixNotModulo11() {
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> {
+            CzechIbanGenerator.composeCzechIban("0800", VALID_ACCOUNT_NUMBER, "12");
+        });
+        assertTrue(exception.getMessage().contains("Prefix must be valid modulo 11 number"), exception.getMessage());
+    }
+
     // Format Tests
 
     @Test

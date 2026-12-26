@@ -18,7 +18,7 @@ public class CzechIbanGenerator {
      * @param bankCode the bank code (must be exactly 4 digits)
      * @param account the account number (up to 10 digits)
      * @param prefix the account prefix (up to 6 digits, can be null or empty)
-     * @return the IBAN in format CZ##-####-####-####-####-####
+     * @return the IBAN without separators, e.g. CZ5508000000001234567899
      * @throws IllegalArgumentException if any parameter is invalid
      */
     public static String composeCzechIban(String bankCode, String account, String prefix) {
@@ -138,7 +138,7 @@ public class CzechIbanGenerator {
     }
 
     /**
-     * Formats IBAN with dashes for readability.
+     * Formats IBAN with spaces for readability, e.g. CZ55 0800 0000 0012 3456 7899.
      */
     public static String formatIban(String iban) {
         if (iban.length() != IBAN_LENGTH) {
