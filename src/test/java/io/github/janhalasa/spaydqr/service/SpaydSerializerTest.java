@@ -74,7 +74,7 @@ public class SpaydSerializerTest {
 
     @Test
     void givenCrcIsRequired_whenSerialize_thenValidSpaydStringWithCrc() {
-        String expected = "SPD*1.0*ACC:CZ5508000000001234567899+GIBACZPX*AM:123.45*CC:CZK*DT:20290131*MSG:ZPRAVA PRO PRIJEMCE*X-KS:0308*X-SS:11111*X-VS:22222*CRC32:56674E89";
+        String expected = "SPD*1.0*ACC:CZ5508000000001234567899+GIBACZPX*AM:123.45*CC:CZK*DT:20290131*MSG:ZPRAVA PRO PRIJEMCE*X-KS:0308*X-SS:11111*X-VS:22222*CRC32:84AB7D09";
         Payment payment = Payment.builder()
                 .bankAccount(new BankAccount("CZ5508000000001234567899", "GIBACZPX"))
                 .amount(new BigDecimal("123.45"))
@@ -115,5 +115,14 @@ public class SpaydSerializerTest {
                 .build();
         assertEquals("SPD*1.0*ACC:CZ5508000000001234567899*MSG:50%25 %2AAM:9999 %252A*X-VS:1%2AX-SS:2",
                 SpaydSerializer.serialize(payment));
+    }
+
+    @Test
+    void givenCrcStartsWithZero_whenSerialize_thenCrcHasEightCharacters() {
+        Payment payment = Payment.builder()
+                .bankAccount(new BankAccount("CZ5508000000001234567899"))
+                .variableSymbol("21")
+                .build();
+        assertEquals("SPD*1.0*ACC:CZ5508000000001234567899*X-VS:21*CRC32:0B98224B", SpaydSerializer.serialize(payment, true, true));
     }
 }

@@ -5,6 +5,7 @@ import io.github.janhalasa.spaydqr.model.Payment;
 import org.apache.commons.lang3.StringUtils;
 
 import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Locale;
@@ -103,9 +104,8 @@ public class SpaydSerializer {
         String result = "SPD*1.0*" + fieldsAsString;
         if (includeChecksum) {
             CRC32 crc32 = new CRC32();
-            crc32.update(fieldsAsString.getBytes());
-            String checksum = Long.toHexString(crc32.getValue()).toUpperCase();
-            result += "*CRC32:" + checksum;
+            crc32.update(result.getBytes(StandardCharsets.UTF_8));
+            result += String.format(Locale.ROOT, "*CRC32:%08X", crc32.getValue());
         }
         return result;
     }
